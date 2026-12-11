@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&display=swap');
 :root{
   --azul:#0B508B; --azul2:#1866B0; --verde:#1866B0; --verde-osc:#13599C; --wa:#1F8A4C;
   --fondo:#F4F8FB; --sup:#FFFFFF; --texto:#1C2B39; --suave:#5D6B78; --borde:#DCE5EE;
@@ -227,3 +228,18 @@ a.heroe__cargo:hover{background:rgba(255,255,255,.24);color:#fff}
 .form-conf__aviso.error{color:#C0392B}
 .form-conf__nota{margin:0;font-size:.82rem;color:var(--suave)}
 .form-conf__nota a{color:var(--azul2)}
+
+/* ===== TEMA OSCURO AZUL tipo vidrio (10 dic 2026). Para volver al diseño claro, borrar desde aquí hasta FIN TEMA OSCURO. ===== */
+:root{--azul:#8FCBFF;--azul2:#4A9BE8;--azul-2:#4A9BE8;--verde:#4A9BE8;--verde-osc:#8FCBFF;--fondo:#040D1A;--sup:#0A1A30;--blanco:#0A1A30;--texto:#E6EEF7;--suave:#A9BACB;--borde:rgba(74,155,232,.24);--azul-claro:rgba(74,155,232,.12);--verde-claro:rgba(74,155,232,.12);--sombra:0 10px 30px rgba(0,0,0,.35);--titulos:'Sora',system-ui,sans-serif;--titulo:'Sora',system-ui,sans-serif;color-scheme:dark}
+body{background:radial-gradient(900px 620px at 18% 4%,rgba(74,155,232,.28),transparent 70%),radial-gradient(900px 700px at 92% 45%,rgba(24,102,176,.22),transparent 70%),#040D1A fixed;color:var(--texto)}
+h1,h2,h3,h4{font-family:'Sora',system-ui,sans-serif;color:#fff;letter-spacing:-.4px}
+a{color:#8FCBFF}a:hover{color:#fff}
+.barra,.top{background:rgba(4,13,26,.78)!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 1px 0 rgba(74,155,232,.25)!important}
+.menu{background:transparent}
+@media(max-width:900px){.menu{background:#06162B!important}}
+.salto:focus{background:#0A1A30}
+.seccion--blanca,section.bloque.blanco{background:rgba(255,255,255,.03)}
+.tarjeta,.card,.cifra,.filtro,.proyecto,.vacio,.perfil,.art,.testimonio,.form-conf,.cita,.llave,.ficha,.svc,.visor,.error{background:rgba(255,255,255,.045)!important;border-color:var(--borde)!important;color:var(--texto);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.boton--borde,.btn-borde-osc,.btn.s,.contacto .boton--borde{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important}
+input,select,textarea{background:rgba(255,255,255,.06)!important;color:var(--texto)!important;border-color:var(--borde)!important}
+/* ===== FIN TEMA OSCURO ===== */
