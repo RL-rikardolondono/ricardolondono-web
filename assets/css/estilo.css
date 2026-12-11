@@ -242,4 +242,13 @@ a{color:#8FCBFF}a:hover{color:#fff}
 .tarjeta,.card,.cifra,.filtro,.proyecto,.vacio,.perfil,.art,.testimonio,.form-conf,.cita,.llave,.ficha,.svc,.visor,.error{background:rgba(255,255,255,.045)!important;border-color:var(--borde)!important;color:var(--texto);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .boton--borde,.btn-borde-osc,.btn.s,.contacto .boton--borde{background:transparent!important;color:#fff!important;border-color:rgba(255,255,255,.45)!important}
 input,select,textarea{background:rgba(255,255,255,.06)!important;color:var(--texto)!important;border-color:var(--borde)!important}
+/* ajustes de bloques de color (tema oscuro) */
+.heroe,.hero,.cab-pag{background:radial-gradient(800px 420px at 20% 10%,rgba(74,155,232,.32),transparent 70%),linear-gradient(135deg,#06162B,#0B2A4D)!important}
+.hero{background-size:cover}
+.contacto,.franja-donar,.indicadores{background:linear-gradient(120deg,rgba(11,80,139,.9),rgba(24,102,176,.75))!important;border:1px solid rgba(143,203,255,.3)}
+.boton--principal,.btn-primario,.btn.p,.marca__sello,.pasos li::before{background:#4A9BE8!important;color:#041021!important}
+.boton--principal:hover,.btn-primario:hover,.btn.p:hover,.libro__tienda--amazon:hover{background:#8FCBFF!important;color:#041021!important}
+.boletin{background:rgba(255,255,255,.045)!important}
+.aviso-web{border-color:rgba(74,155,232,.3)!important}
 /* ===== FIN TEMA OSCURO ===== */
+
