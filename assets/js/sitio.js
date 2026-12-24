@@ -5,8 +5,9 @@
     boton.addEventListener('click', function () {
       var abierto = menu.classList.toggle('abierto');
       boton.setAttribute('aria-expanded', abierto ? 'true' : 'false');
+      boton.setAttribute('aria-label', abierto ? 'Cerrar menú' : 'Abrir menú');
     });
-    menu.addEventListener('click', function (e) { if (e.target.tagName === 'A') { menu.classList.remove('abierto'); boton.setAttribute('aria-expanded', 'false'); } });
+    menu.addEventListener('click', function (e) { if (e.target.tagName === 'A') { menu.classList.remove('abierto'); boton.setAttribute('aria-expanded', 'false'); boton.setAttribute('aria-label', 'Abrir menú'); } });
   }
 
   // Filtros de publicaciones
@@ -62,12 +63,13 @@
   var visor = document.createElement('div');
   visor.className = 'visor';
   visor.setAttribute('role', 'dialog');
+  visor.setAttribute('aria-modal', 'true');
   visor.setAttribute('aria-label', 'Foto ampliada');
   visor.innerHTML = '<img alt=""><button class="visor__cerrar" aria-label="Cerrar">×</button><button class="visor__ant" aria-label="Anterior">‹</button><button class="visor__sig" aria-label="Siguiente">›</button>';
   document.body.appendChild(visor);
-  var img = visor.querySelector('img'), actual = 0;
-  function mostrar(i) { actual = (i + enlaces.length) % enlaces.length; img.src = enlaces[actual].getAttribute('href'); img.alt = (enlaces[actual].querySelector('img') || {}).alt || ''; visor.classList.add('abierto'); }
-  function cerrar() { visor.classList.remove('abierto'); }
+  var img = visor.querySelector('img'), actual = 0, foco = null;
+  function mostrar(i) { actual = (i + enlaces.length) % enlaces.length; img.src = enlaces[actual].getAttribute('href'); img.alt = (enlaces[actual].querySelector('img') || {}).alt || ''; if (!visor.classList.contains('abierto')) { foco = document.activeElement; visor.classList.add('abierto'); visor.querySelector('.visor__cerrar').focus(); } }
+  function cerrar() { visor.classList.remove('abierto'); if (foco && foco.focus) foco.focus(); foco = null; }
   enlaces.forEach(function (a, i) { a.addEventListener('click', function (e) { e.preventDefault(); mostrar(i); }); });
   visor.querySelector('.visor__cerrar').onclick = cerrar;
   visor.querySelector('.visor__ant').onclick = function () { mostrar(actual - 1); };
@@ -75,6 +77,7 @@
   visor.addEventListener('click', function (e) { if (e.target === visor) cerrar(); });
   document.addEventListener('keydown', function (e) {
     if (!visor.classList.contains('abierto')) return;
+    if (e.key === 'Tab') { var bs = visor.querySelectorAll('button'), i = Array.prototype.indexOf.call(bs, document.activeElement); e.preventDefault(); bs[(i + (e.shiftKey ? bs.length - 1 : 1) + bs.length) % bs.length].focus(); return; }
     if (e.key === 'Escape') cerrar(); else if (e.key === 'ArrowLeft') mostrar(actual - 1); else if (e.key === 'ArrowRight') mostrar(actual + 1);
   });
 })();

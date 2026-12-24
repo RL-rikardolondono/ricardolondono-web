@@ -78,7 +78,7 @@
     return pubs.slice().sort(function (a, b) { return String(b.fecha).localeCompare(String(a.fecha)); });
   }
 
-  var VERSION = '4';
+  var VERSION = '5';
 
   // ---------- Armazón común de todas las páginas ----------
   var MENU = [
@@ -111,9 +111,9 @@
   function perfilesHtml(sitio, clase) {
     var l = listaPerfiles(sitio);
     var botones = l.map(function (x) {
-      return '<a class="perfil perfil--' + x.clave + '" href="' + esc(x.url) + '" target="_blank" rel="noopener me">' + esc(x.nombre) + '</a>';
+      return '<a class="perfil perfil--' + x.clave + '" href="' + url(x.url) + '" target="_blank" rel="noopener me">' + esc(x.nombre) + '</a>';
     });
-    if (sitio.cvPdf) botones.push('<a class="perfil perfil--cv" href="' + esc(sitio.cvPdf) + '" target="_blank" rel="noopener">⬇ Hoja de vida (PDF)</a>');
+    if (sitio.cvPdf) botones.push('<a class="perfil perfil--cv" href="' + url(sitio.cvPdf) + '" target="_blank" rel="noopener">⬇ Hoja de vida (PDF)</a>');
     return botones.length ? '<div class="perfiles' + (clase ? ' ' + clase : '') + '">' + botones.join('') + '</div>' : '';
   }
 
@@ -155,7 +155,7 @@
     if (c.correo) redes.push('<li><a href="mailto:' + esc(c.correo) + '">' + esc(c.correo) + '</a></li>');
     if (c.whatsapp) redes.push('<li><a href="https://wa.me/57' + esc(String(c.whatsapp).replace(/\D/g, '').replace(/^57(?=\d{10}$)/, '')) + '" target="_blank" rel="noopener">WhatsApp</a></li>');
     if (c.instagram) redes.push('<li><a href="' + esc(c.instagram) + '" target="_blank" rel="noopener">Instagram</a></li>');
-    listaPerfiles(sitio).forEach(function (x) { redes.push('<li><a href="' + esc(x.url) + '" target="_blank" rel="noopener me">' + esc(x.nombre) + '</a></li>'); });
+    listaPerfiles(sitio).forEach(function (x) { redes.push('<li><a href="' + url(x.url) + '" target="_blank" rel="noopener me">' + esc(x.nombre) + '</a></li>'); });
     return '<footer class="pie"><div class="contenedor"><div class="pie__in">' +
       '<div><h3>' + esc(sitio.nombre) + '</h3><p>' + esc(sitio.titulo) + '. ' + esc(sitio.frase || '') + '</p></div>' +
       '<div><h3>Secciones</h3><ul>' + MENU.slice(1).map(function (m) { return '<li><a href="' + m[1] + '">' + m[2] + '</a></li>'; }).join('') + '</ul></div>' +
@@ -167,18 +167,18 @@
   function documento(sitio, op) {
     var anio = op.anio || new Date().getFullYear();
     var titulo = op.titulo ? op.titulo + ' | ' + sitio.nombre : sitio.nombre + ' — ' + sitio.titulo;
-    var imagen = SITIO + (op.imagen || sitio.fotoPortada || '/assets/img/portada.jpg');
+    var imagen = SITIO + (op.imagen || sitio.fotoPortada || sitio.foto || '');
     return '<!doctype html>\n<html lang="es">\n<head>\n<meta charset="utf-8">\n' +
       '<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
       '<title>' + esc(titulo) + '</title>\n' +
       '<meta name="description" content="' + esc(op.descripcion) + '">\n' +
       (op.noindex ? '<meta name="robots" content="noindex">\n' : '') +
-      '<link rel="canonical" href="' + SITIO + op.ruta + '">\n' +
+      (op.noindex ? '' : '<link rel="canonical" href="' + SITIO + op.ruta + '">\n') +
       '<meta property="og:type" content="' + (op.tipo || 'website') + '">\n' +
       '<meta property="og:site_name" content="' + esc(sitio.nombre) + '">\n' +
       '<meta property="og:title" content="' + esc(op.titulo || sitio.nombre) + '">\n' +
       '<meta property="og:description" content="' + esc(op.descripcion) + '">\n' +
-      '<meta property="og:url" content="' + SITIO + op.ruta + '">\n' +
+      (op.noindex ? '' : '<meta property="og:url" content="' + SITIO + op.ruta + '">\n') +
       '<meta property="og:image" content="' + esc(imagen) + '">\n' +
       '<meta property="og:locale" content="es_CO">\n' +
       '<meta name="twitter:card" content="summary_large_image">\n' +
@@ -195,7 +195,7 @@
   function tarjeta(p) {
     var fecha = etiquetaFecha(p);
     return '<a class="tarjeta" href="/' + esc(p.slug) + '/" data-categoria="' + esc(p.categoria || '') + '">' +
-      '<div class="tarjeta__img"><img src="' + esc(p.portada || '/assets/img/portada.jpg') + '" alt="' + esc(p.titulo) + '" loading="lazy"></div>' +
+      '<div class="tarjeta__img"><img src="' + esc(p.portada || '/assets/img/perfil.jpg') + '" alt="' + esc(p.titulo) + '" loading="lazy"></div>' +
       '<div class="tarjeta__cuerpo"><div class="tarjeta__meta"><span class="etiqueta">' + esc(p.categoria || 'Publicación') + '</span>' +
       (fecha ? '<span>' + esc(fecha) + '</span>' : '') + '</div>' +
       '<h3>' + esc(p.titulo) + '</h3>' +
@@ -204,23 +204,26 @@
   }
 
   // Libro: {titulo, categoria, url (Autores Editores u otra tienda), amazon (opcional), portada, destacado}
+  // Enlace seguro: solo http(s) o ruta interna; cualquier otra cosa (javascript:, data:) queda en '#'.
+  function url(u) { u = String(u == null ? '' : u).trim(); return /^(https?:\/\/|\/(?!\/))/i.test(u) ? esc(u) : '#'; }
+
   function libroHtml(l) {
-    var principal = l.url || l.amazon || '#';
+    var principal = l.url || l.amazon || '';
     var tiendas = [];
-    if (l.url) tiendas.push('<a class="libro__tienda" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + (/autoreseditores/i.test(l.url) ? 'Autores Editores' : 'Ver en la tienda') + '</a>');
-    if (l.amazon) tiendas.push('<a class="libro__tienda libro__tienda--amazon" href="' + esc(l.amazon) + '" target="_blank" rel="noopener">Amazon</a>');
-    return '<div class="libro"><a class="libro__enlace" href="' + esc(principal) + '" target="_blank" rel="noopener">' +
+    if (l.url) tiendas.push('<a class="libro__tienda" href="' + url(l.url) + '" target="_blank" rel="noopener">' + (/autoreseditores/i.test(l.url) ? 'Autores Editores' : 'Ver en la tienda') + '</a>');
+    if (l.amazon) tiendas.push('<a class="libro__tienda libro__tienda--amazon" href="' + url(l.amazon) + '" target="_blank" rel="noopener">Amazon</a>');
+    return '<div class="libro">' + (principal ? '<a class="libro__enlace" href="' + url(principal) + '" target="_blank" rel="noopener">' : '<div class="libro__enlace">') +
       '<div class="libro__tapa"><img src="' + esc(l.portada) + '" alt="Portada de ' + esc(l.titulo) + '" loading="lazy"></div>' +
-      '<span class="libro__titulo">' + esc(l.titulo) + '</span></a>' +
+      '<span class="libro__titulo">' + esc(l.titulo) + '</span>' + (principal ? '</a>' : '</div>') +
       (tiendas.length ? '<div class="libro__tiendas">' + tiendas.join('') + '</div>' : '') + '</div>';
   }
 
   // Artículo científico publicado en una revista: {titulo, fuente, url, pdf}
   function articuloHtml(a) {
-    var enlaces = (a.url ? '<a class="boton boton--accion boton--chico" href="' + esc(a.url) + '" target="_blank" rel="noopener">Leer artículo</a>' : '') +
-      (a.pdf ? '<a class="boton boton--borde boton--chico" href="' + esc(a.pdf) + '" target="_blank" rel="noopener">⬇ PDF</a>' : '');
+    var enlaces = (a.url ? '<a class="boton boton--accion boton--chico" href="' + url(a.url) + '" target="_blank" rel="noopener">Leer artículo</a>' : '') +
+      (a.pdf ? '<a class="boton boton--borde boton--chico" href="' + url(a.pdf) + '" target="_blank" rel="noopener">⬇ PDF</a>' : '');
     return '<article class="art"><span class="etiqueta">Artículo científico</span><h3>' +
-      (a.url ? '<a href="' + esc(a.url) + '" target="_blank" rel="noopener">' + esc(a.titulo) + '</a>' : esc(a.titulo)) + '</h3>' +
+      (a.url ? '<a href="' + url(a.url) + '" target="_blank" rel="noopener">' + esc(a.titulo) + '</a>' : esc(a.titulo)) + '</h3>' +
       (a.fuente ? '<p class="art__fuente">' + esc(a.fuente) + '</p>' : '') +
       (enlaces ? '<div class="art__enlaces">' + enlaces + '</div>' : '') + '</article>';
   }
@@ -465,6 +468,7 @@
   }
 
   // Devuelve {ruta: contenido} con TODAS las páginas del sitio.
+  var RESERVADAS_GEN = ['admin', 'assets', 'datos', 'libros', 'publicaciones', 'articulos', 'galeria', 'skynet-politica-de-privacidad', '404', 'index', 'sitemap', 'robots', 'cname'];
   function generarTodo(sitio, pubsDatos, libros, anio) {
     var pubs = pubsDatos.publicaciones || [];
     var out = {};
@@ -475,7 +479,10 @@
     out['galeria/index.html'] = paginaGaleria(sitio, pubs, anio);
     out['404.html'] = pagina404(sitio, anio);
     out['skynet-politica-de-privacidad/index.html'] = paginaPrivacidad(sitio, anio);
-    pubs.forEach(function (p) { out[p.slug + '/index.html'] = paginaPublicacion(sitio, p, anio); });
+    pubs.forEach(function (p) {
+      if (!/^[a-z0-9][a-z0-9-]{0,199}$/.test(p.slug || '') || RESERVADAS_GEN.indexOf(p.slug) >= 0) throw new Error('Dirección no válida en la publicación «' + (p.titulo || '') + '»: ' + p.slug);
+      out[p.slug + '/index.html'] = paginaPublicacion(sitio, p, anio);
+    });
     out['sitemap.xml'] = mapaDelSitio(pubs);
     return out;
   }

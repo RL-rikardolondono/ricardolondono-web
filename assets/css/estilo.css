@@ -116,7 +116,7 @@ h3{font-size:1.35rem;font-weight:600}
 .grupo-libros h2{font-size:1.6rem;border-left:5px solid var(--verde);padding-left:12px}
 
 /* Proyectos */
-.proyectos{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:18px}
+.proyectos{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:18px}
 .proyecto{background:#fff;border:1px solid var(--borde);border-radius:var(--radio);padding:22px;display:flex;flex-direction:column;gap:6px;text-decoration:none;color:var(--texto)}
 a.proyecto:hover{border-color:var(--verde);color:var(--texto)}
 .proyecto h3{margin:0;color:var(--azul)}
@@ -175,7 +175,7 @@ a.heroe__cargo:hover{background:rgba(255,255,255,.24);color:#fff}
 .grupo__ver{font-size:.85rem;color:var(--verde-osc);font-weight:600}
 .antetitulo--claro{background:rgba(255,255,255,.16);color:#C6DDF5}
 .temas--claro li{background:rgba(255,255,255,.14);color:#fff}
-#investigacion .proyectos{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+#investigacion .proyectos{grid-template-columns:repeat(auto-fill,minmax(min(320px,100%),1fr))}
 #investigacion .proyecto h3{font-size:1.25rem}
 
 /* v3: perfiles académicos, artículos, galería, testimonios y formulario de conferencias */
@@ -229,3 +229,6 @@ a.heroe__cargo:hover{background:rgba(255,255,255,.24);color:#fff}
 .form-conf__nota a{color:var(--azul2)}
 
 
+
+/* ECC dic 2026: los botones largos (correo) no deben salirse en celulares de 320 px */
+.boton{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:center}

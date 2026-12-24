@@ -102,7 +102,7 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
       <input type="email" id="ing-correo" autocomplete="username">
       <label for="ing-clave">Contraseña</label>
       <input type="password" id="ing-clave" autocomplete="current-password">
-      <label class="chk"><input type="checkbox" id="recordar" checked> Recordar en este equipo (no lo marque en computadores ajenos)</label>
+      <label class="chk"><input type="checkbox" id="recordar"> Recordar en este equipo (no lo marque en computadores ajenos)</label>
       <div id="aviso-ingreso"></div>
       <div class="pie-acciones"><button class="boton b-principal b-grande" id="btn-entrar" type="button">Entrar</button></div>
       <p class="ayuda" style="margin-top:14px"><a href="#" id="btn-olvido">¿Olvidó su contraseña?</a> · <a href="#" id="btn-primera">¿Primera vez? Crear mi contraseña</a></p>
@@ -124,7 +124,7 @@ textarea{min-height:240px;resize:vertical;line-height:1.6}
       <p>Para que el panel pueda publicar en su web, GitHub necesita una llave de acceso. Se pega <b>una sola vez</b>: queda guardada de forma segura en el servidor y no tendrá que volver a verla.</p>
       <ol class="pasos">
         <li>Inicie sesión en GitHub y abra <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">esta página</a>.</li>
-        <li>En <b>Token name</b> escriba: <i id="nombre-llave">Panel ricardolondono.com</i>. En <b>Expiration</b> elija <b>No expiration</b>.</li>
+        <li>En <b>Token name</b> escriba: <i id="nombre-llave">Panel ricardolondono.com</i>. En <b>Expiration</b> elija <b>90 days</b> (cuando venza, el panel le pedirá una nueva).</li>
         <li>En <b>Repository access</b> elija <b>Only select repositories</b> y marque solo <b id="nombre-repo">ricardolondono-web</b>.</li>
         <li>En <b>Permissions → Repository permissions</b>, ponga <b>Contents</b> en <b>Read and write</b>. Nada más.</li>
         <li>Pulse <b>Generate token</b>, copie la llave (empieza por <code>github_pat_</code>) y péguela aquí abajo.</li>
@@ -345,21 +345,24 @@ function gh(ruta, op) {
   op = op || {};
   var h = { 'Authorization': 'Bearer ' + estado.llave, 'Accept': op.accept || 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
   if (op.body) h['Content-Type'] = 'application/json';
-  return fetch(ruta.indexOf('http') === 0 ? ruta : API + ruta, { method: op.method || 'GET', headers: h, body: op.body ? JSON.stringify(op.body) : undefined, cache: 'no-store' })
+  var o = { method: op.method || 'GET', headers: h, body: op.body ? JSON.stringify(op.body) : undefined, cache: 'no-store' };
+  if (window.AbortSignal && AbortSignal.timeout) o.signal = AbortSignal.timeout(op.body ? 90000 : 30000);
+  return fetch(ruta.indexOf('http') === 0 ? ruta : API + ruta, o)
     .then(function (r) {
       if (op.accept === 'application/vnd.github.raw') return r.ok ? r.text() : r.text().then(function (t) { throw errorGH(r.status, t); });
-      return r.text().then(function (t) { var j = t ? JSON.parse(t) : {}; if (!r.ok) throw errorGH(r.status, j.message || t); return j; });
-    });
+      return r.text().then(function (t) { var j; try { j = t ? JSON.parse(t) : {}; } catch (_) { throw errorGH(r.status, 'GitHub respondió con un error (' + r.status + '). Intente de nuevo en unos minutos.'); } if (!r.ok) throw errorGH(r.status, j.message || t); return j; });
+    }, function () { throw errorGH(0); });
 }
 function errorGH(st, msg) {
   var e = new Error(msg); e.status = st;
   if (st === 401) e.message = 'La llave de GitHub no es válida o ya venció.';
   else if (st === 403) e.message = 'La llave de GitHub no tiene permiso para escribir en esta web. Revise que tenga «Contents: Read and write» sobre el repositorio ' + CONFIG.repo + '.';
   else if (st === 404) e.message = 'No se encontró el repositorio ' + CONFIG.repo + ' con esta llave de GitHub.';
-  else if (!st) e.message = 'No hay conexión a internet. Intente de nuevo.';
+  else if (!st) e.message = 'No hay conexión a internet o GitHub no respondió a tiempo. Intente de nuevo.';
+  else if (st === 422 && /fast.forward/i.test(msg || '')) { e.message = 'La web cambió desde otro lugar mientras usted publicaba. Pulse «Recargar» para traer la versión más reciente (copie antes su texto si no quiere perderlo).'; e.recargar = true; }
   return e;
 }
-function leerArchivo(ruta) { return gh('/contents/' + ruta + '?ref=' + CONFIG.rama, { accept: 'application/vnd.github.raw' }); }
+function leerArchivo(ruta, ref) { return gh('/contents/' + ruta + '?ref=' + (ref || CONFIG.rama), { accept: 'application/vnd.github.raw' }); }
 function refActual() { return gh('/git/ref/heads/' + CONFIG.rama).then(function (r) { return r.object.sha; }); }
 
 // Sube en UN solo cambio: textos, imágenes nuevas y archivos a borrar.
@@ -390,7 +393,9 @@ function confirmarCambios(textos, imagenes, borrar, mensaje) {
   }).then(function (t) {
     return gh('/git/commits', { method: 'POST', body: { message: mensaje, tree: t.sha, parents: [base] } });
   }).then(function (c) {
-    return gh('/git/refs/heads/' + CONFIG.rama, { method: 'PATCH', body: { sha: c.sha } }).then(function () { estado.commitBase = c.sha; return c; });
+    return gh('/git/refs/heads/' + CONFIG.rama, { method: 'PATCH', body: { sha: c.sha } }).then(function () { estado.commitBase = c.sha; return c; }, function (e) {
+      return refActual().then(function (sha) { if (sha === c.sha) { estado.commitBase = c.sha; return c; } throw e; }, function () { throw e; });
+    });
   });
 }
 
@@ -409,7 +414,7 @@ function publicar(cand, mensaje, avisoId, alTerminar) {
   var borrar = borrarRutas.filter(function (r) { return !usada(r, cand) && !nuevasImagenes[r]; });
   return confirmarCambios(paginas, imgs, borrar, mensaje).then(function () {
     estado.sitio = cand.sitio; estado.pubs = cand.pubs; estado.libros = cand.libros;
-    nuevasImagenes = {}; borrarRutas = []; pendientesPerfil = {}; estado.cambiosSinGuardar = false;
+    Object.keys(imgs).forEach(function (r) { delete nuevasImagenes[r]; }); borrarRutas = borrarRutas.filter(function (r) { return borrar.indexOf(r) < 0; }); pendientesPerfil = {}; estado.cambiosSinGuardar = false;
     cargando(false);
     if (alTerminar) alTerminar();
     aviso('aviso-panel', 'ok', '✔ Publicado. Su web se actualiza en 1 o 2 minutos (si no ve el cambio, recargue la página de su web).');
@@ -448,7 +453,7 @@ function cargarPanel(llave) {
   cargando(true, 'Entrando…');
   gh('').then(function (repo) {
     if (repo.permissions && !repo.permissions.push) throw errorGH(403);
-    return Promise.all([refActual(), leerArchivo('datos/sitio.json'), leerArchivo('datos/publicaciones.json'), leerArchivo('datos/libros.json')]);
+    return refActual().then(function (sha) { return Promise.all([sha, leerArchivo('datos/sitio.json', sha), leerArchivo('datos/publicaciones.json', sha), leerArchivo('datos/libros.json', sha)]); });
   }).then(function (r) {
     estado.commitBase = r[0];
     estado.sitio = JSON.parse(r[1]); estado.pubs = JSON.parse(r[2]).publicaciones || []; estado.libros = JSON.parse(r[3]);
@@ -692,9 +697,10 @@ $('btn-vista').onclick = function () {
   Object.keys(nuevasImagenes).forEach(function (r) { html = html.split('"' + r + '"').join('"' + nuevasImagenes[r] + '"'); });
   html = html.replace('<head>', '<head><base href="' + location.origin + '/">');
   html = html.replace('<body>', '<body><div style="background:#E0A21A;color:#1C2B39;text-align:center;padding:8px;font-weight:700;font-family:sans-serif">VISTA PREVIA — todavía no está publicada</div>');
-  var w = window.open('', '_blank');
-  if (!w) { aviso('aviso-editor', 'error', 'El navegador bloqueó la ventana de vista previa. Permita las ventanas emergentes para este sitio.'); return; }
-  w.document.open(); w.document.write(html); w.document.close();
+  var caja = document.createElement('div'); caja.style.cssText = 'position:fixed;inset:0;z-index:300;background:#fff;display:flex;flex-direction:column';
+  var cerrarV = document.createElement('button'); cerrarV.type = 'button'; cerrarV.className = 'boton b-principal'; cerrarV.textContent = 'Cerrar vista previa'; cerrarV.style.cssText = 'margin:8px auto';
+  var fr = document.createElement('iframe'); fr.setAttribute('sandbox', ''); fr.srcdoc = html; fr.title = 'Vista previa'; fr.style.cssText = 'flex:1;border:0;width:100%';
+  cerrarV.onclick = function () { caja.remove(); }; caja.appendChild(cerrarV); caja.appendChild(fr); document.body.appendChild(caja); cerrarV.focus();
 };
 $('btn-publicar').onclick = function () {
   var p = leerFormulario(); var err = validar(p); if (err) { aviso('aviso-editor', 'error', err); return; }
@@ -764,6 +770,8 @@ $('btn-guardar-libro').onclick = function () {
   if (!l.titulo) { aviso('aviso-libro', 'error', 'Escriba el título del libro.'); return; }
   if ((l.url && !/^https?:\/\//.test(l.url)) || (l.amazon && !/^https?:\/\//.test(l.amazon))) { aviso('aviso-libro', 'error', 'El enlace debe empezar por https://'); return; }
   if (!l.portada) { aviso('aviso-libro', 'error', 'Elija la imagen de portada.'); return; }
+  if (!nuevasImagenes[l.portada] && !usada(l.portada)) { aviso('aviso-libro', 'error', 'La portada elegida se perdió. Vuelva a elegirla.'); return; }
+  if (!l.url && !l.amazon) { aviso('aviso-libro', 'error', 'Escriba al menos un enlace (Autores Editores o Amazon).'); return; }
   var cand = candidato();
   var L = cand.libros; L.libros = L.libros || []; L.categorias = L.categorias || [];
   if (L.categorias.indexOf(l.categoria) < 0) L.categorias.push(l.categoria);
@@ -789,7 +797,7 @@ function pintarPerfil() {
   $('c-texto').value = c.texto || ''; $('c-correo').value = c.correo || ''; $('c-whatsapp').value = c.whatsapp || ''; $('c-instagram').value = c.instagram || '';
   var cif = $('s-cifras'); cif.innerHTML = '';
   var lista = (s.cifras || []).slice(); while (lista.length < 3) lista.push({ valor: '', texto: '' });
-  lista.slice(0, 3).forEach(function (x) {
+  lista.forEach(function (x) {
     var d = document.createElement('div'); d.className = 'cifra-fila';
     d.innerHTML = '<input type="text" placeholder="Número o dato" data-c="valor"><input type="text" placeholder="Descripción" data-c="texto">';
     d.querySelector('[data-c=valor]').value = x.valor; d.querySelector('[data-c=texto]').value = x.texto; cif.appendChild(d);
@@ -881,7 +889,7 @@ $('btn-guardar-perfil').onclick = function () {
   s.contacto = Object.assign({}, s.contacto || {}, { texto: $('c-texto').value.trim(), correo: $('c-correo').value.trim(), whatsapp: $('c-whatsapp').value.replace(/\D/g, ''), instagram: $('c-instagram').value.trim() });
   s.cargo = { texto: $('s-cargo').value.trim(), url: $('s-cargo-url').value.trim() };
   s.cvlac = $('s-cvlac').value.trim();
-  s.perfiles = {}; ['orcid', 'researchgate', 'scholar', 'linkedin'].forEach(function (k) { s.perfiles[k] = $('pf-' + k).value.trim(); });
+  s.perfiles = Object.assign({}, s.perfiles); ['orcid', 'researchgate', 'scholar', 'linkedin'].forEach(function (k) { s.perfiles[k] = $('pf-' + k).value.trim(); });
   if (pendientesPerfil.cvPdf !== undefined) s.cvPdf = pendientesPerfil.cvPdf;
   s.articulos = Array.prototype.map.call(document.querySelectorAll('.articulo-fila'), function (d) { var o = {}; ['titulo', 'fuente', 'url', 'pdf'].forEach(function (k) { o[k] = d.querySelector('[data-a=' + k + ']').value.trim(); }); return o; }).filter(function (x) { return x.titulo; });
   s.testimonios = Array.prototype.map.call(document.querySelectorAll('.testimonio-fila'), function (d) { var o = {}; ['texto', 'autor', 'cargo'].forEach(function (k) { o[k] = d.querySelector('[data-t=' + k + ']').value.trim(); }); return o; }).filter(function (x) { return x.texto; });
