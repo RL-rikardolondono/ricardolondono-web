@@ -1,6 +1,17 @@
 {
  "publicaciones": [
   {
+   "slug": "asesor-cientifico-skynet-genesis",
+   "titulo": "Asesor científico de SkyNet Genesis",
+   "fecha": "2027-01-01T12:00:00",
+   "etiquetaFecha": "",
+   "categoria": "Noticias",
+   "portada": "/assets/img/portada-mvwqiutiznn.jpg",
+   "fotos": [],
+   "contenido": "Ricardo Londoño González se desempeña como **asesor científico de SkyNet Genesis**, empresa colombiana que desarrolla software y herramientas digitales para la salud, la educación y la gestión de instituciones.\n\n## Su papel\n\nComo asesor científico orienta el rigor de los productos de la empresa, para que lo que llega a profesionales, estudiantes y pacientes esté respaldado por el conocimiento científico vigente:\n\n- Revisa el contenido médico y clínico de las herramientas dirigidas a profesionales de la salud.\n- Vela por que los contenidos de medicina, medicina veterinaria y ciencias de la salud se apoyen en fuentes confiables y verificables.\n- Acompaña el diseño académico de los simuladores y materiales de formación técnica y profesional.\n- Promueve el manejo responsable y la protección de los datos de pacientes y usuarios.\n\n## Experiencia que aporta\n\nSu trayectoria en trastornos del neurodesarrollo, VIH y enfermedades infecciosas, seguridad y salud en el trabajo, investigación y docencia le permite aportar una mirada clínica y académica al desarrollo de tecnología.\n\nMás información sobre SkyNet Genesis: https://skynetgenesis.com",
+   "video": ""
+  },
+  {
    "slug": "libros-disponibles-en-linea",
    "titulo": "Libros Disponibles en Línea",
    "fecha": "2026-10-11T12:00:00",
